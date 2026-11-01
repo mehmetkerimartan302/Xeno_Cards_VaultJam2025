@@ -247,7 +247,7 @@ public class EnemyAI : MonoBehaviour
         switch (spell.spellType)
         {
             case SpellType.Damage:
-                target.TakeDamage(spell.power);
+                CombatManager.Instance?.DealSpellDamage(target, spell.power);
                 break;
                 
             case SpellType.Heal:
@@ -259,7 +259,7 @@ public class EnemyAI : MonoBehaviour
                 break;
                 
             case SpellType.SoulSiphon:
-                target.TakeDamage(spell.power);
+                CombatManager.Instance?.DealSpellDamage(target, spell.power);
                 var healTarget = FindWeakestEnemyCharacter();
                 if (healTarget != null)
                     healTarget.currentHealth += spell.power;

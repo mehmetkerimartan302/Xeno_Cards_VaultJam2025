@@ -607,35 +607,6 @@ public class GameManager : MonoBehaviour
         EndGame();
     }
 
-    void CalculateRoundScore()
-    {
-        int playerAlive = 0;
-        int enemyAlive = 0;
-        int playerTotalHealth = 0;
-        int enemyTotalHealth = 0;
-        
-        foreach (var cell in BoardManager.Instance.GetPlayerCells())
-        {
-            if (cell.HasCharacter())
-            {
-                playerAlive++;
-                playerTotalHealth += cell.currentHealth;
-            }
-        }
-        
-        foreach (var cell in BoardManager.Instance.GetEnemyCells())
-        {
-            if (cell.HasCharacter())
-            {
-                enemyAlive++;
-                enemyTotalHealth += cell.currentHealth;
-            }
-        }
-        
-        playerScore += playerAlive * 10 + playerTotalHealth;
-        enemyScore += enemyAlive * 10 + enemyTotalHealth;
-    }
-
     void EndGame()
     {
         SetPhase(GamePhase.GameOver);

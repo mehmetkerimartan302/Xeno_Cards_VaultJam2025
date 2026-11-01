@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterCard
   cardName: "s\xFCvari"
   cardArt: {fileID: 21300000, guid: fecb9753efc68844eb19c9a75ed3d974, type: 3}
-  description: 
+  description: "Hızlı binici. Orman'da +3 saldırı bonusu alır."
   cardType: 1
   characterClass: 0
   maxHealth: 10

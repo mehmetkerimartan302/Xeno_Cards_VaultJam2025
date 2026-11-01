@@ -30,7 +30,7 @@ Genre: Card Strategy
 
 - Installation
 
-Clone the repository: git clone https://github.com/mehmetkerimartan302/XENO_Cards_VaultJam2025.git
+Clone the repository: git clone https://github.com/mehmetkerimartan/Xeno_Cards_VaultJam2025.git
 
 Open the project in Unity.
 

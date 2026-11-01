@@ -366,19 +366,14 @@ public class CombatManager : MonoBehaviour
         switch (spell.spellType)
         {
             case SpellType.Damage:
-                if (targetCell.HasCharacter() && targetCell.isPlayerSide)
-                {
-                    targetCell.spellBonusDamage += spell.power;
-                    Transform card = GetCardVisual(targetCell);
-                    if (card != null)
-                        StartCoroutine(BuffAnimation(card));
-                }
+                if (targetCell.HasCharacter() && !targetCell.isPlayerSide)
+                    DealSpellDamage(targetCell, spell.power);
                 break;
-                
+
             case SpellType.Heal:
                 if (targetCell.HasCharacter() && targetCell.isPlayerSide)
                 {
-                    targetCell.currentHealth += 2;
+                    targetCell.currentHealth += spell.power;
                     Transform card = GetCardVisual(targetCell);
                     if (card != null)
                         StartCoroutine(BuffAnimation(card));
@@ -415,6 +410,30 @@ public class CombatManager : MonoBehaviour
                 }
                 break;
         }
+    }
+
+    public void DealSpellDamage(BoardCell targetCell, int damage)
+    {
+        if (targetCell == null || !targetCell.HasCharacter()) return;
+
+        Transform card = GetCardVisual(targetCell);
+        targetCell.TakeDamage(damage);
+
+        if (targetCell.HasCharacter())
+        {
+            if (card != null)
+                StartCoroutine(ShakeAnimation(card));
+            return;
+        }
+
+        foreach (Transform child in targetCell.transform)
+        {
+            if (child.name.StartsWith("StatsCanvas_"))
+                child.gameObject.SetActive(false);
+        }
+
+        if (card != null)
+            StartCoroutine(DestroyCardAnimation(card));
     }
 
     IEnumerator BuffAnimation(Transform card)

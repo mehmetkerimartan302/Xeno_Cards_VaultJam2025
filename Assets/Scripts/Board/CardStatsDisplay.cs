@@ -78,10 +78,14 @@ public class CardStatsDisplay : MonoBehaviour
         {
             BiomeType biomeType = linkedCell.placedBiome.biomeType;
             
-            if (biomeType == BiomeType.Desert)
+            int biomeAtkBonus = linkedCell.placedBiome.attackBonus;
+            if (biomeAtkBonus != 0)
             {
-                finalAttack -= 2;
-                if (!isConsolidated) attackBonus += "<color=#FF3333>(-2)</color>";
+                finalAttack += biomeAtkBonus;
+                if (!isConsolidated)
+                    attackBonus += biomeAtkBonus > 0
+                        ? $"<color=#55FF55>(+{biomeAtkBonus})</color>"
+                        : $"<color=#FF3333>({biomeAtkBonus})</color>";
             }
             
             int charAtkBonus = characterCard.GetBonusAttack(biomeType);

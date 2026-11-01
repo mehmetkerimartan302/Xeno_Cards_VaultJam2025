@@ -197,14 +197,21 @@ public class CardZoomManager : MonoBehaviour
                     BiomeType.Forest => "Lush green terrain. Archers gain attack bonus here.",
                     BiomeType.Mountain => "Rocky highlands. Barbarians gain health bonus here.",
                     BiomeType.Swamp => "Dull, murky wetlands. Assassins can critical hit here.",
-                    BiomeType.Desert => "Viscid, harsh desert. All units get -2 ATK penalty.",
+                    BiomeType.Desert => "Viscid, harsh desert.",
                     _ => "Terrain type."
                 };
-                descriptionText.text = desc;
+                descriptionText.text = $"{desc}\nAll units here: +{biomeCard.attackBonus} ATK, +{biomeCard.defenseBonus} DEF.";
             }
-            else if (data is SpellCard)
+            else if (data is SpellCard spellCard)
             {
-                descriptionText.text = "Cast to deal damage or buff allies.";
+                descriptionText.text = spellCard.spellType switch
+                {
+                    SpellType.Damage => $"Deals {spellCard.power} damage to a target enemy.",
+                    SpellType.Heal => $"Heals a target ally for {spellCard.power} HP.",
+                    SpellType.Buff => $"Gives a target ally +{spellCard.power} ATK.",
+                    SpellType.SoulSiphon => $"Steals {spellCard.power} ATK from the opposing enemy.",
+                    _ => "Cast to deal damage or buff allies."
+                };
             }
             else
             {

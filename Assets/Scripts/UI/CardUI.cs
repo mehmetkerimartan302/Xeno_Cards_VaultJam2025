@@ -79,7 +79,7 @@ public class CardUI : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHa
             }
             else if (data is BiomeCard biomeCard)
             {
-                statsText.text = $"+{biomeCard.attackBonus} ATK";
+                statsText.text = $"+{biomeCard.attackBonus} ATK +{biomeCard.defenseBonus} DEF";
             }
         }
     }

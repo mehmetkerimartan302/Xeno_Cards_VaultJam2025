@@ -106,7 +106,7 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         switch (spell.spellType)
         {
             case SpellType.Damage:
-                return $"+{spell.power} ATK";
+                return $"{spell.power} DMG";
             case SpellType.Heal:
                 return $"+{spell.power} HP";
             case SpellType.Buff:
@@ -117,13 +117,13 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
                 return spell.cardName;
         }
     }
-    
+
     string GetSpellDescriptionLegacy(SpellCard spell)
     {
         switch (spell.spellType)
         {
             case SpellType.Damage:
-                return $"+{spell.power} ATK";
+                return $"-{spell.power} HP";
             case SpellType.Heal:
                 return $"+{spell.power} HP";
             case SpellType.Buff:
@@ -200,13 +200,13 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 
         if (charCard != null && cell.HasBiome()) 
         {
-            bonusText = GetBonusText(charCard, cell.placedBiome.biomeType);
+            bonusText = GetBonusText(charCard, cell.placedBiome);
             shouldShow = !string.IsNullOrEmpty(bonusText);
         }
         else if (biomeCard != null && cell.HasCharacter())
         {
             charCard = cell.placedCharacter;
-            bonusText = GetBonusText(charCard, biomeCard.biomeType);
+            bonusText = GetBonusText(charCard, biomeCard);
             shouldShow = !string.IsNullOrEmpty(bonusText);
         }
         else if (spellCard != null && cell.HasCharacter())
@@ -258,13 +258,16 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         textRect.anchoredPosition = Vector2.zero;
     }
     
-    string GetBonusText(CharacterCard charCard, BiomeType biomeType)
+    string GetBonusText(CharacterCard charCard, BiomeCard biome)
     {
         string result = "";
-        
-        if (biomeType == BiomeType.Desert)
-            result = "-2 ATK";
-        
+        BiomeType biomeType = biome.biomeType;
+
+        if (biome.attackBonus != 0)
+            result += $"{biome.attackBonus:+#;-#} ATK";
+        if (biome.defenseBonus != 0)
+            result += (result.Length > 0 ? "\n" : "") + $"{biome.defenseBonus:+#;-#} DEF";
+
         if (biomeType == charCard.preferredBiome)
         {
             switch (charCard.characterClass)
@@ -284,8 +287,13 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         return string.IsNullOrEmpty(result) ? null : result;
     }
     
+    static bool TargetsEnemy(SpellCard spell) => spell.spellType == SpellType.Damage;
+
     bool CanPlaceOnCell(BoardCell cell)
     {
+        if (cardData is SpellCard targetSpell)
+            return cell.HasCharacter() && cell.isPlayerSide != TargetsEnemy(targetSpell);
+
         if (!cell.isPlayerSide) return false;
         
         if (cardData is BiomeCard)
@@ -365,7 +373,7 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 
     bool TryPlaceCard(BoardCell cell)
     {
-        if (!cell.isPlayerSide) return false;
+        if (!CanPlaceOnCell(cell)) return false;
         
         if (cardData is BiomeCard biome)
         {

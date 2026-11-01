@@ -110,7 +110,9 @@ public class BoardCell : MonoBehaviour
         
         
         int totalDefense = placedCharacter.defense;
-        
+        if (HasBiome())
+            totalDefense += placedBiome.defenseBonus;
+
         int actualDamage = Mathf.Max(0, damage - totalDefense);
         currentHealth -= actualDamage;
         
@@ -141,14 +143,10 @@ public class BoardCell : MonoBehaviour
         
         if (HasBiome())
         {
-            
-            if (placedBiome.biomeType == BiomeType.Desert)
-            {
-                attack -= 2;
-                Debug.Log($"🏜️ Çöl debuff'ı! {placedCharacter.cardName} -2 güç");
-            }
-            
-            
+
+            attack += placedBiome.attackBonus;
+
+
             attack += placedCharacter.GetBonusAttack(placedBiome.biomeType);
             
             
