@@ -14,13 +14,48 @@ public class BoardCell : MonoBehaviour
     private Renderer cellRenderer;
     private Color originalColor;
     private bool isHighlighted;
-    private GameObject currentBiomeObject; 
+    private bool isTargetHint;
+    private GameObject currentBiomeObject;
 
     void Awake()
     {
         cellRenderer = GetComponentInChildren<Renderer>();
         if (cellRenderer != null)
             originalColor = cellRenderer.material.color;
+    }
+
+    void Update()
+    {
+        if (!isTargetHint || isHighlighted || cellRenderer == null) return;
+
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 5f);
+        cellRenderer.material.color = Color.Lerp(originalColor, GameStyle.TargetCellColor, 0.25f + 0.5f * pulse);
+    }
+
+    public void SetBaseColor(Color color)
+    {
+        originalColor = color;
+        RefreshCellVisual();
+    }
+
+    public void SetTargetHint(bool hint)
+    {
+        isTargetHint = hint;
+        RefreshCellVisual();
+    }
+
+    void RefreshCellVisual()
+    {
+        if (cellRenderer == null) return;
+
+        bool showPanel = isHighlighted || isTargetHint || currentBiomeObject == null;
+        cellRenderer.enabled = showPanel;
+        if (!showPanel) return;
+
+        if (isHighlighted)
+            cellRenderer.material.color = GameStyle.TargetCellColor;
+        else if (!isTargetHint)
+            cellRenderer.material.color = placedBiome != null ? placedBiome.biomeColor : originalColor;
     }
 
     public bool HasBiome() => placedBiome != null;
@@ -60,27 +95,13 @@ public class BoardCell : MonoBehaviour
             if (GameManager.Instance != null)
                 GameManager.Instance.PlaySFX(GameManager.Instance.biomePlaceSfx);
 
-            
-            if (cellRenderer != null)
-            {
-                cellRenderer.enabled = false; 
-            }
-            else
-            {
-                Debug.LogWarning("⚠️ BoardCell.PlaceBiome: cellRenderer NULL!");
-            }
         }
         else
         {
             Debug.LogError($"❌ {biome.cardName} Data'sında 'Model Prefab' YOK! (Boş). Fallback kart mı kullanılıyor?");
-            
-            
-            if (cellRenderer != null)
-            {
-                cellRenderer.enabled = true;
-                cellRenderer.material.color = biome.biomeColor;
-            }
         }
+
+        RefreshCellVisual();
     }
 
     public void PlaceCharacter(CharacterCard character)
@@ -168,33 +189,30 @@ public class BoardCell : MonoBehaviour
     public void SetHighlight(bool highlight)
     {
         isHighlighted = highlight;
-        
-        if (highlight)
+        RefreshCellVisual();
+        ScaleCardForTargeting(highlight);
+    }
+    
+    private Transform targetedCard;
+    private Vector3 targetedCardScale;
+    
+    // Pop the card up while it is the drop target, so the player sees exactly what a spell will hit.
+    void ScaleCardForTargeting(bool targeted)
+    {
+        if (targetedCard != null)
         {
-            
-            if (cellRenderer != null)
-            {
-                cellRenderer.enabled = true;
-                cellRenderer.material.color = Color.yellow;
-            }
+            targetedCard.localScale = targetedCardScale;
+            targetedCard = null;
         }
-        else
+        if (!targeted) return;
+        
+        foreach (Transform child in transform)
         {
-            
-            if (currentBiomeObject != null)
-            {
-                
-                if (cellRenderer != null) cellRenderer.enabled = false;
-            }
-            else
-            {
-                
-                if (cellRenderer != null)
-                {
-                    cellRenderer.enabled = true;
-                    cellRenderer.material.color = placedBiome != null ? placedBiome.biomeColor : originalColor;
-                }
-            }
+            if (!child.name.StartsWith("Card_")) continue;
+            targetedCard = child;
+            targetedCardScale = child.localScale;
+            child.localScale = targetedCardScale * 1.3f;
+            break;
         }
     }
 
@@ -207,12 +225,8 @@ public class BoardCell : MonoBehaviour
         
         if (currentBiomeObject != null) Destroy(currentBiomeObject);
         currentBiomeObject = null;
-        
-        if (cellRenderer != null)
-        {
-            cellRenderer.enabled = true;
-            cellRenderer.material.color = originalColor;
-        }
+
+        RefreshCellVisual();
     }
     
     
@@ -226,13 +240,9 @@ public class BoardCell : MonoBehaviour
         
         if (currentBiomeObject != null) Destroy(currentBiomeObject);
         currentBiomeObject = null;
-        
-        if (cellRenderer != null)
-        {
-            cellRenderer.enabled = true;
-            cellRenderer.material.color = originalColor;
-        }
-        
+
+        RefreshCellVisual();
+
         return removed;
     }
     

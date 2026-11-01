@@ -163,6 +163,7 @@ public class GameManager : MonoBehaviour
         if (bgmSource != null) bgmSource.volume = 1f;
         UpdateMusic();
         
+        StageBanner.Show("STAGE 1", "BEST OF 3   |   WIN THE LANES, STOP THE LASER", GameStyle.Accent, 1.4f);
         StartNewRound();
     }
 
@@ -526,6 +527,8 @@ public class GameManager : MonoBehaviour
             
             var visual = card.GetComponent<Card3DVisual>();
             if (visual != null) visual.isExiting = true;
+            var floater = card.GetComponent<FloatingObject>();
+            if (floater != null) floater.enabled = false;
         }
 
         while (elapsed < duration)
@@ -589,7 +592,10 @@ public class GameManager : MonoBehaviour
     {
         yield return StartCoroutine(AnimateCardsExit());
         ClearBoard();
-        yield return new WaitForSeconds(1f);
+        yield return new WaitForSeconds(0.8f);
+        
+        StartCoroutine(CameraShake(0.6f, 0.08f));
+        yield return StageBanner.Show("STAGE 2", "BEST OF 5   |   THE ALIEN GETS SERIOUS   |   BOZAN JOINS YOUR DECK", GameStyle.SpellFrame, 2.2f);
         StartNewRound();
     }
     
@@ -654,17 +660,8 @@ public class GameManager : MonoBehaviour
 
     public IEnumerator CameraShake(float duration, float magnitude)
     {
-        Vector3 originalPos = Camera.main.transform.localPosition;
-        float elapsed = 0f;
-        while (elapsed < duration)
-        {
-            float x = Random.Range(-1f, 1f) * magnitude;
-            float y = Random.Range(-1f, 1f) * magnitude;
-            Camera.main.transform.localPosition = new Vector3(originalPos.x + x, originalPos.y + y, originalPos.z);
-            elapsed += Time.deltaTime;
-            yield return null;
-        }
-        Camera.main.transform.localPosition = originalPos;
+        CameraRig.Instance?.Shake(duration, magnitude);
+        yield break;
     }
     
     System.Collections.IEnumerator ShowVictoryScreen()
@@ -672,7 +669,7 @@ public class GameManager : MonoBehaviour
         yield return new WaitForSeconds(2f);
         
         GameObject victoryUI = new GameObject("VictoryScreen");
-        Canvas canvas = FindAnyObjectByType<Canvas>();
+        Canvas canvas = GameStyle.MainCanvas();
         if (canvas != null)
             victoryUI.transform.SetParent(canvas.transform, false);
         
@@ -686,10 +683,11 @@ public class GameManager : MonoBehaviour
         GameObject textObj = new GameObject("VictoryText");
         textObj.transform.SetParent(victoryUI.transform, false);
         TMPro.TextMeshProUGUI tmp = textObj.AddComponent<TMPro.TextMeshProUGUI>();
+        tmp.font = GameStyle.TitleFont;
         tmp.text = "YOU SAVED THE EARTH!\nThe laser has been stopped!";
         tmp.fontSize = 72;
         tmp.alignment = TMPro.TextAlignmentOptions.Center;
-        tmp.color = Color.green;
+        tmp.color = GameStyle.Accent;
         RectTransform textRt = tmp.GetComponent<RectTransform>();
         textRt.anchorMin = new Vector2(0.5f, 0.6f);
         textRt.anchorMax = new Vector2(0.5f, 0.6f);
@@ -718,10 +716,10 @@ public class GameManager : MonoBehaviour
     {
         yield return new WaitForSeconds(1f);
         StartCoroutine(CameraShake(2.0f, 0.4f));
-        yield return new WaitForSeconds(2f);
+        yield return new WaitForSeconds(3.5f);
         
         GameObject defeatUI = new GameObject("DefeatScreen");
-        Canvas canvas = FindAnyObjectByType<Canvas>();
+        Canvas canvas = GameStyle.MainCanvas();
         if (canvas != null)
             defeatUI.transform.SetParent(canvas.transform, false);
         
@@ -735,6 +733,7 @@ public class GameManager : MonoBehaviour
         GameObject textObj = new GameObject("DefeatText");
         textObj.transform.SetParent(defeatUI.transform, false);
         TMPro.TextMeshProUGUI tmp = textObj.AddComponent<TMPro.TextMeshProUGUI>();
+        tmp.font = GameStyle.TitleFont;
         tmp.text = "EARTH DESTROYED\nThe laser reached its target...";
         tmp.fontSize = 72;
         tmp.alignment = TMPro.TextAlignmentOptions.Center;
@@ -781,6 +780,7 @@ public class GameManager : MonoBehaviour
         creditsObj.transform.SetParent(creditsPanel.transform, false);
         
         TMPro.TextMeshProUGUI credits = creditsObj.AddComponent<TMPro.TextMeshProUGUI>();
+        credits.font = GameStyle.UIFont;
         credits.text = "CREDITS\n\n" +
                        "DEVELOPERS\nMehmet Kerim Artan\nBerke Yaşar\n\n" +
                        "DESIGNERS\nDuygu İrem El (2D Artist)\nErkan Berke Aksoy (3D Artist)\n\n" +

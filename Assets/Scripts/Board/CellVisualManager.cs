@@ -33,7 +33,59 @@ public class CellVisualManager : MonoBehaviour
         
         
         popupObj.transform.LookAt(Camera.main.transform);
-        popupObj.transform.Rotate(0, 180, 0); 
+        popupObj.transform.Rotate(0, 180, 0);
+    }
+
+    public void SpawnTextPopup(Vector3 position, string message, Color color)
+    {
+        if (damagePopupPrefab == null) return;
+
+        GameObject popupObj = Instantiate(damagePopupPrefab, position + Vector3.up * 0.9f, Quaternion.identity);
+        DamagePopup popup = popupObj.GetComponent<DamagePopup>();
+        if (popup != null)
+            popup.Setup(message, color, 0.4f);
+
+        popupObj.transform.LookAt(Camera.main.transform);
+        popupObj.transform.Rotate(0, 180, 0);
+    }
+
+    TMPro.TextMeshProUGUI CreateStatText(Transform parent, string name, float anchorX, Color color)
+    {
+        GameObject obj = new GameObject(name);
+        obj.transform.SetParent(parent, false);
+        RectTransform rt = obj.AddComponent<RectTransform>();
+        rt.anchorMin = new Vector2(anchorX, 0);
+        rt.anchorMax = new Vector2(anchorX + 0.5f, 1);
+        rt.sizeDelta = Vector2.zero;
+        
+        TMPro.TextMeshProUGUI tmp = obj.AddComponent<TMPro.TextMeshProUGUI>();
+        tmp.font = GameStyle.UIFont;
+        tmp.alignment = TMPro.TextAlignmentOptions.Center;
+        tmp.fontSize = 52;
+        tmp.color = color;
+        tmp.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+        tmp.raycastTarget = false;
+        return tmp;
+    }
+
+    // Gives the flat card sprite a body: a slightly larger block behind it in the card's type color,
+    // so the card reads as a thick physical tile with a glowing rim.
+    void CreateCardSlab(Transform card, CardData data)
+    {
+        Vector2 artSize = data.cardArt.bounds.size;
+        float thickness = 0.07f / Mathf.Max(card.localScale.z, 0.0001f);
+        
+        GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Destroy(slab.GetComponent<Collider>());
+        slab.name = "Slab";
+        slab.transform.SetParent(card, false);
+        slab.transform.localPosition = new Vector3(0f, 0f, thickness * 0.5f + 0.02f);
+        slab.transform.localRotation = Quaternion.identity;
+        slab.transform.localScale = new Vector3(artSize.x * 1.04f, artSize.y * 1.03f, thickness);
+        
+        Color rim = GameStyle.FrameColor(data) * 0.75f;
+        rim.a = 1f;
+        slab.GetComponent<Renderer>().material = GameStyle.CreateFlatMaterial(rim);
     }
 
     public void SpawnCardVisual(BoardCell cell, CardData data, float height = 0.1f)
@@ -66,6 +118,8 @@ public class CellVisualManager : MonoBehaviour
                     cardObj.transform.localPosition = new Vector3(0, 0.88f, 0);
                     cardObj.transform.rotation = Quaternion.Euler(45, 0, 0);
                 }
+                
+                CreateCardSlab(cardObj.transform, data);
                 
                 FloatingObject floater = cardObj.AddComponent<FloatingObject>();
                 floater.floatHeight = 0.08f;
@@ -105,49 +159,27 @@ public class CellVisualManager : MonoBehaviour
                 GameObject canvasObj = new GameObject("StatsCanvas_" + data.cardName);
                 canvasObj.transform.SetParent(cell.transform);
 
-                float yPos = cell.isPlayerSide ? 1.55f : 1.55f;
-                float zPos = cell.isPlayerSide ? 1.2f : 0.3f;
+                float yPos = cell.isPlayerSide ? 0.62f : 1.55f;
+                float zPos = cell.isPlayerSide ? -0.95f : 0.3f;
                 canvasObj.transform.localPosition = new Vector3(0, yPos, zPos);
                 canvasObj.transform.rotation = Quaternion.Euler(45, 0, 0);
-                canvasObj.transform.localScale = Vector3.one * 0.005f;
+                canvasObj.transform.localScale = Vector3.one * (cell.isPlayerSide ? 0.0034f : 0.005f);
                 
                 Canvas canvas = canvasObj.AddComponent<Canvas>();
                 canvas.renderMode = RenderMode.WorldSpace;
                 canvas.sortingOrder = cell.isPlayerSide ? 100 : 50;
                 RectTransform canvasRect = canvasObj.GetComponent<RectTransform>();
-                canvasRect.sizeDelta = new Vector2(400, 80);
+                canvasRect.sizeDelta = new Vector2(340, 84);
                 
-                GameObject atkObj = new GameObject("AtkText");
-                atkObj.transform.SetParent(canvasObj.transform);
-                atkObj.transform.localPosition = new Vector3(-60, 0, 0);
-                atkObj.transform.localRotation = Quaternion.identity;
-                atkObj.transform.localScale = Vector3.one;
+                // Dark pill behind the numbers so they read against the busy board; each stat owns half of it.
+                UnityEngine.UI.Image pill = canvasObj.AddComponent<UnityEngine.UI.Image>();
+                pill.color = new Color(0.03f, 0.05f, 0.08f, 0.88f);
+                pill.raycastTarget = false;
                 
-                TMPro.TextMeshProUGUI atkTmp = atkObj.AddComponent<TMPro.TextMeshProUGUI>();
-                atkTmp.alignment = TMPro.TextAlignmentOptions.Center;
-                atkTmp.fontSize = 36;
-                atkTmp.fontStyle = TMPro.FontStyles.Bold;
-                atkTmp.color = Color.red;
-                atkTmp.text = "ATK:" + charCard.attack;
-                
-                RectTransform atkRect = atkObj.GetComponent<RectTransform>();
-                atkRect.sizeDelta = new Vector2(150, 60);
-                
-                GameObject hpObj = new GameObject("HpText");
-                hpObj.transform.SetParent(canvasObj.transform);
-                hpObj.transform.localPosition = new Vector3(60, 0, 0);
-                hpObj.transform.localRotation = Quaternion.identity;
-                hpObj.transform.localScale = Vector3.one;
-                
-                TMPro.TextMeshProUGUI hpTmp = hpObj.AddComponent<TMPro.TextMeshProUGUI>();
-                hpTmp.alignment = TMPro.TextAlignmentOptions.Center;
-                hpTmp.fontSize = 36;
-                hpTmp.fontStyle = TMPro.FontStyles.Bold;
-                hpTmp.color = Color.green;
-                hpTmp.text = "HP:" + charCard.maxHealth;
-                
-                RectTransform hpRect = hpObj.GetComponent<RectTransform>();
-                hpRect.sizeDelta = new Vector2(150, 60);
+                TMPro.TextMeshProUGUI atkTmp = CreateStatText(canvasObj.transform, "AtkText", 0f, GameStyle.AttackColor);
+                atkTmp.text = charCard.attack + " ATK";
+                TMPro.TextMeshProUGUI hpTmp = CreateStatText(canvasObj.transform, "HpText", 0.5f, GameStyle.HealthColor);
+                hpTmp.text = charCard.maxHealth + " HP";
                 
                 CardStatsDisplay display = canvasObj.AddComponent<CardStatsDisplay>();
                 display.InitializeUI(cell, atkTmp, charCard);

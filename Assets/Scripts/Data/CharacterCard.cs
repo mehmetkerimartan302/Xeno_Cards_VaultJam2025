@@ -4,7 +4,8 @@ public enum CharacterClass
 {
     Archer,
     Barbarian,
-    Assassin
+    Assassin,
+    Cavalry
 }
 
 [CreateAssetMenu(fileName = "NewCharacter", menuName = "Cards/Character Card")]
@@ -15,14 +16,22 @@ public class CharacterCard : CardData
     public int attack = 3;
     public int defense = 2;
     public BiomeType preferredBiome;
+    
+    [Header("Weak Biome")]
+    public bool hasWeakBiome;
+    public BiomeType weakBiome;
+    public int weakBiomePenalty = 2;
 
     private void OnEnable()
     {
         cardType = CardType.Character;
     }
 
+    public bool IsWeakIn(BiomeType currentBiome) => hasWeakBiome && currentBiome == weakBiome;
+
     public int GetBonusAttack(BiomeType currentBiome)
     {
+        if (IsWeakIn(currentBiome)) return -weakBiomePenalty;
         if (currentBiome != preferredBiome) return 0;
         
         if (characterClass == CharacterClass.Archer)
@@ -40,6 +49,8 @@ public class CharacterCard : CardData
         
         return 0;
     }
+
+    public bool HasFirstStrike => characterClass == CharacterClass.Cavalry;
 
     public bool CanCritical(BiomeType currentBiome)
     {

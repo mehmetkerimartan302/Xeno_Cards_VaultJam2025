@@ -37,6 +37,12 @@ public class GameTimer : MonoBehaviour
     public void StopTimer()
     {
         isRunning = false;
+
+        if (dangerEdges != null)
+        {
+            foreach (var edge in dangerEdges)
+                edge.color = Color.clear;
+        }
     }
     
     void Update()
@@ -54,8 +60,59 @@ public class GameTimer : MonoBehaviour
         }
         
         UpdateTimerDisplay();
+        UpdateDangerEffects();
     }
-    
+
+    [Header("Danger Effects")]
+    public float dangerStartTime = 120f;
+    private UnityEngine.UI.Image[] dangerEdges;
+
+    // Red screen edges and a pulsing clock in the last minutes, so the laser feels close.
+    void UpdateDangerEffects()
+    {
+        float danger = Mathf.Clamp01(1f - remainingTime / dangerStartTime);
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(2f, 8f, danger));
+
+        if (timerText != null)
+            timerText.transform.localScale = Vector3.one * (remainingTime <= 60f ? 1f + 0.12f * pulse : 1f);
+
+        if (danger <= 0f && dangerEdges == null) return;
+        if (dangerEdges == null) CreateDangerEdges();
+
+        foreach (var edge in dangerEdges)
+            edge.color = new Color(GameStyle.Danger.r, GameStyle.Danger.g, GameStyle.Danger.b, danger * (0.15f + 0.35f * pulse));
+    }
+
+    void CreateDangerEdges()
+    {
+        Canvas canvas = GetComponentInParent<Canvas>();
+        Vector2[,] anchors =
+        {
+            { new Vector2(0, 1), new Vector2(1, 1) },
+            { new Vector2(0, 0), new Vector2(1, 0) },
+            { new Vector2(0, 0), new Vector2(0, 1) },
+            { new Vector2(1, 0), new Vector2(1, 1) },
+        };
+
+        dangerEdges = new UnityEngine.UI.Image[4];
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject edge = new GameObject("DangerEdge");
+            edge.transform.SetParent(canvas.transform, false);
+            edge.transform.SetAsFirstSibling();
+
+            RectTransform rt = edge.AddComponent<RectTransform>();
+            rt.anchorMin = anchors[i, 0];
+            rt.anchorMax = anchors[i, 1];
+            rt.pivot = new Vector2(anchors[i, 0].x, anchors[i, 0].y);
+            rt.sizeDelta = i < 2 ? new Vector2(0, 28) : new Vector2(28, 0);
+            rt.anchoredPosition = Vector2.zero;
+
+            dangerEdges[i] = edge.AddComponent<UnityEngine.UI.Image>();
+            dangerEdges[i].raycastTarget = false;
+        }
+    }
+
     void UpdateTimerDisplay()
     {
         if (timerText == null) return;

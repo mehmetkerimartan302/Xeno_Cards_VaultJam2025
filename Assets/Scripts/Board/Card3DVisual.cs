@@ -29,8 +29,12 @@ public class Card3DVisual : MonoBehaviour
     {
         if (isExiting) return;
         
-        float newY = startPos.y + Mathf.Sin(Time.time * floatSpeed) * 0.05f;
-        transform.position = new Vector3(transform.position.x, newY, transform.position.z);
+        // Board cards already bob via FloatingObject; two scripts writing the position made cards jitter.
+        if (GetComponent<FloatingObject>() == null)
+        {
+            float newY = startPos.y + Mathf.Sin(Time.time * floatSpeed) * 0.05f;
+            transform.position = new Vector3(transform.position.x, newY, transform.position.z);
+        }
 
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {

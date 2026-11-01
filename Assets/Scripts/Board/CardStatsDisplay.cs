@@ -11,6 +11,7 @@ public class CardStatsDisplay : MonoBehaviour
     private TextMeshProUGUI hpTextUI;
     private CharacterCard characterCard;
     private int lastHealth = -1;
+    private int lastSpellBonus = int.MinValue;
     private bool isConsolidated = false;
 
     public void Initialize(BoardCell cell, TextMeshPro text, CharacterCard card)
@@ -42,7 +43,7 @@ public class CardStatsDisplay : MonoBehaviour
         if (linkedCell == null || characterCard == null) return;
         if (statsText == null && statsTextUI == null) return;
         
-        if (linkedCell.currentHealth != lastHealth)
+        if (linkedCell.currentHealth != lastHealth || linkedCell.spellBonusDamage != lastSpellBonus)
         {
             UpdateStats();
         }
@@ -68,6 +69,7 @@ public class CardStatsDisplay : MonoBehaviour
         if (linkedCell == null || characterCard == null) return;
         
         lastHealth = linkedCell.currentHealth;
+        lastSpellBonus = linkedCell.spellBonusDamage;
         
         int baseAttack = characterCard.attack + linkedCell.spellBonusDamage;
         int finalAttack = baseAttack;
@@ -89,10 +91,13 @@ public class CardStatsDisplay : MonoBehaviour
             }
             
             int charAtkBonus = characterCard.GetBonusAttack(biomeType);
-            if (charAtkBonus > 0)
+            if (charAtkBonus != 0)
             {
                 finalAttack += charAtkBonus;
-                if (!isConsolidated) attackBonus += $"<color=#55FF55>(+{charAtkBonus})</color>";
+                if (!isConsolidated)
+                    attackBonus += charAtkBonus > 0
+                        ? $"<color=#55FF55>(+{charAtkBonus})</color>"
+                        : $"<color=#FF3333>({charAtkBonus})</color>";
             }
             
             int charHpBonus = characterCard.GetBonusHealth(biomeType);
@@ -104,26 +109,21 @@ public class CardStatsDisplay : MonoBehaviour
         
         if (atkTextUI != null)
         {
-            atkTextUI.text = $"ATK:{finalAttack}";
-            atkTextUI.color = Color.red;
-            atkTextUI.faceColor = Color.red;
+            atkTextUI.text = $"{finalAttack} ATK";
+            atkTextUI.color = GameStyle.AttackColor;
         }
         
         if (hpTextUI != null)
         {
-            hpTextUI.text = $"HP:{lastHealth}";
-            if (lastHealth <= 1) {
-                hpTextUI.color = Color.red;
-                hpTextUI.faceColor = Color.red;
-            }
-            else if (lastHealth <= characterCard.maxHealth / 2) {
-                hpTextUI.color = new Color(1f, 0.65f, 0f);
-                hpTextUI.faceColor = new Color(1f, 0.65f, 0f);
-            }
-            else {
-                hpTextUI.color = Color.green;
-                hpTextUI.faceColor = Color.green;
-            }
+            hpTextUI.text = $"{lastHealth} HP";
+            // Health shifts mint -> yellow -> coral as the unit gets hurt.
+            hpTextUI.faceColor = Color.white;
+            if (lastHealth <= 1)
+                hpTextUI.color = GameStyle.Danger;
+            else if (lastHealth <= characterCard.maxHealth / 2)
+                hpTextUI.color = new Color(1f, 0.86f, 0.38f);
+            else
+                hpTextUI.color = GameStyle.HealthColor;
         }
 
         if (statsTextUI != null && atkTextUI == null)

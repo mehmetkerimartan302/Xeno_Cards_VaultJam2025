@@ -241,6 +241,7 @@ MonoBehaviour:
   allSpells:
   - {fileID: 11400000, guid: 85620514602421b4f81d463861cf42f3, type: 2}
   - {fileID: 11400000, guid: 7c5eeb67312726e44b95d3c0adb8ad2b, type: 2}
+  - {fileID: 11400000, guid: 77f525ecdf27839cf65324ffddc489ea, type: 2}
   playerBiomes: []
   playerCharacters: []
   playerSpells: []
@@ -598,8 +599,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SimpleHandUI
   cardPrefab: {fileID: 0}
   cardContainer: {fileID: 286482067}
-  cardWidth: 165
-  cardHeight: 240
+  cardWidth: 180
+  cardHeight: 262
   spacing: 20
 --- !u!1 &318841676 stripped
 GameObject:

@@ -56,6 +56,12 @@ public class GameSetup : MonoBehaviour
             visualObj.AddComponent<CellVisualManager>();
         }
         
+        if (FindAnyObjectByType<CockpitLighting>() == null)
+        {
+            GameObject lightingObj = new GameObject("CockpitLighting");
+            lightingObj.AddComponent<CockpitLighting>();
+        }
+
         if (FindAnyObjectByType<AutoUISetup>() == null)
         {
             GameObject uiObj = new GameObject("AutoUISetup");
@@ -73,6 +79,9 @@ public class GameSetup : MonoBehaviour
             cam.transform.position = new Vector3(0, 1.6f, -6.5f);
             cam.transform.rotation = Quaternion.Euler(12, 0, 0);
             cam.fieldOfView = 70;
+            
+            if (cam.GetComponent<CameraRig>() == null)
+                cam.gameObject.AddComponent<CameraRig>();
         }
     }
 }

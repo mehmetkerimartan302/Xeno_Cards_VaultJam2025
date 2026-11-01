@@ -33,6 +33,7 @@ public class CombatManager : MonoBehaviour
                 CellVisualManager.Instance.RevealCard(cell);
         }
         
+        CameraRig.Instance?.FocusCombat();
         yield return new WaitForSeconds(0.6f);
         yield return StartCoroutine(ConsolidateAllStats(playerCells, enemyCells));
         
@@ -51,18 +52,70 @@ public class CombatManager : MonoBehaviour
                 Transform playerCard = GetCardVisual(playerCell);
                 Transform enemyCard = GetCardVisual(enemyCell);
                 
-                if (playerCard != null && enemyCard != null)
-                    yield return StartCoroutine(ClashAnimation(playerCard, enemyCard));
-                
-                int playerDamage = playerCell.GetAttackPower();
-                int enemyDamage = enemyCell.GetAttackPower();
-                
+                CameraRig.Instance?.FocusLane(col);
+                yield return new WaitForSeconds(0.25f);
+
+                int playerDamage = playerCell.GetAttackPower(out bool playerCrit);
+                int enemyDamage = enemyCell.GetAttackPower(out bool enemyCrit);
+
                 totalPlayerDamage += playerDamage;
                 totalEnemyDamage += enemyDamage;
-                
-                enemyCell.TakeDamage(playerDamage);
-                playerCell.TakeDamage(enemyDamage);
-                
+
+                bool playerFirst = playerCell.placedCharacter.HasFirstStrike && !enemyCell.placedCharacter.HasFirstStrike;
+                bool enemyFirst = enemyCell.placedCharacter.HasFirstStrike && !playerCell.placedCharacter.HasFirstStrike;
+
+                if (playerCrit) ShowCombatText(enemyCell, "CRIT!", GameStyle.AttackColor);
+                if (enemyCrit) ShowCombatText(playerCell, "CRIT!", GameStyle.AttackColor);
+                if (playerCrit || enemyCrit) StartCoroutine(HitStop(0.15f));
+
+                bool bothVisible = playerCard != null && enemyCard != null;
+                bool resolvedByLunges = false;
+
+                if ((playerFirst || enemyFirst) && bothVisible)
+                {
+                    // First strike plays out as two separate attacks: the striker lunges alone,
+                    // and the target only answers if it survived the hit.
+                    BoardCell striker = playerFirst ? playerCell : enemyCell;
+                    BoardCell target = playerFirst ? enemyCell : playerCell;
+                    Transform strikerCard = playerFirst ? playerCard : enemyCard;
+                    Transform targetCard = playerFirst ? enemyCard : playerCard;
+                    int strikerDamage = playerFirst ? playerDamage : enemyDamage;
+                    int targetDamage = playerFirst ? enemyDamage : playerDamage;
+
+                    ShowCombatText(striker, "FIRST STRIKE!", GameStyle.Accent);
+                    yield return StartCoroutine(LungeAnimation(strikerCard, targetCard, () => target.TakeDamage(strikerDamage)));
+
+                    if (target.HasCharacter())
+                    {
+                        yield return new WaitForSeconds(0.15f);
+                        yield return StartCoroutine(LungeAnimation(targetCard, strikerCard, () => striker.TakeDamage(targetDamage)));
+                    }
+                    resolvedByLunges = true;
+                }
+                else
+                {
+                    if (bothVisible)
+                        yield return StartCoroutine(ClashAnimation(playerCard, enemyCard));
+
+                    if (playerFirst)
+                    {
+                        enemyCell.TakeDamage(playerDamage);
+                        if (enemyCell.HasCharacter())
+                            playerCell.TakeDamage(enemyDamage);
+                    }
+                    else if (enemyFirst)
+                    {
+                        playerCell.TakeDamage(enemyDamage);
+                        if (playerCell.HasCharacter())
+                            enemyCell.TakeDamage(playerDamage);
+                    }
+                    else
+                    {
+                        enemyCell.TakeDamage(playerDamage);
+                        playerCell.TakeDamage(enemyDamage);
+                    }
+                }
+
                 bool playerDied = playerCell.currentHealth <= 0;
                 bool enemyDied = enemyCell.currentHealth <= 0;
                 
@@ -71,13 +124,14 @@ public class CombatManager : MonoBehaviour
                 else if (playerDied && !enemyDied)
                     enemySlotWins++;
                 
-                if (playerCard != null && enemyCard != null)
+                if (bothVisible)
                 {
-                    if (enemyDamage > playerDamage || playerDied)
+                    // In first-strike lanes the knockback of each lunge already showed who got hit.
+                    if (!resolvedByLunges && (enemyDamage > playerDamage || playerDied))
                         StartCoroutine(ShakeAnimation(playerCard));
-                    if (playerDamage > enemyDamage || enemyDied)
+                    if (!resolvedByLunges && (playerDamage > enemyDamage || enemyDied))
                         StartCoroutine(ShakeAnimation(enemyCard));
-                    if (enemyDamage == playerDamage && !playerDied && !enemyDied)
+                    if (!resolvedByLunges && enemyDamage == playerDamage && !playerDied && !enemyDied)
                     {
                         StartCoroutine(ShakeAnimation(playerCard));
                         StartCoroutine(ShakeAnimation(enemyCard));
@@ -109,13 +163,65 @@ public class CombatManager : MonoBehaviour
         }
         
         DetermineRoundWinner(playerSlotWins, enemySlotWins, totalPlayerDamage, totalEnemyDamage);
-        
+        CameraRig.Instance?.ReturnHome();
+
         yield return new WaitForSeconds(0.5f);
         GameManager.Instance.OnCombatEnd();
     }
     
+    void SpawnShatterBurst(Vector3 position)
+    {
+        Fx.Sparks(position, 36, 1.2f, 3f, 0.06f, 0.16f, GameStyle.Accent, GameStyle.SpellFrame, 0.5f, 0.4f, 0.8f, false);
+        Fx.Glow(position, GameStyle.SpellFrame, 0.9f);
+    }
+
+    // Neon impact: streaking sparks, a soft glow, an expanding energy ring and a flash of light.
+    void SpawnImpact(Vector3 position)
+    {
+        Fx.Sparks(position, 55, 4f, 9f, 0.05f, 0.1f, GameStyle.Accent, new Color(0.3f, 0.6f, 1f), 0.6f, 0.18f, 0.45f, true);
+        Fx.Glow(position, new Color(0.35f, 0.85f, 1f), 1.4f);
+        Fx.Ring(position, new Color(0.4f, 0.95f, 1f), 2.4f);
+        StartCoroutine(ImpactFlash(position));
+    }
+
+    IEnumerator ImpactFlash(Vector3 position)
+    {
+        GameObject lightObj = new GameObject("ImpactFlash");
+        lightObj.transform.position = position;
+        Light flash = lightObj.AddComponent<Light>();
+        flash.type = LightType.Point;
+        flash.color = new Color(0.3f, 0.85f, 1f);
+        flash.range = 5f;
+        flash.shadows = LightShadows.None;
+
+        float duration = 0.3f;
+        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        {
+            flash.intensity = Mathf.Lerp(12f, 0f, t / duration);
+            yield return null;
+        }
+        Destroy(lightObj);
+    }
+
+    void ShowCombatText(BoardCell cell, string message, Color color)
+    {
+        CellVisualManager.Instance?.SpawnTextPopup(cell.transform.position + Vector3.up * 0.6f, message, color);
+    }
+
+    IEnumerator HitStop(float duration)
+    {
+        float previousScale = Time.timeScale;
+        Time.timeScale = 0.05f;
+        yield return new WaitForSecondsRealtime(duration);
+        if (Time.timeScale == 0.05f)
+            Time.timeScale = previousScale;
+    }
+
     void DetermineRoundWinner(int playerWins, int enemyWins, int playerDamage, int enemyDamage)
     {
+        int playerScoreBefore = GameManager.Instance.playerScore;
+        int enemyScoreBefore = GameManager.Instance.enemyScore;
+
         if (playerWins > enemyWins)
             GameManager.Instance.playerScore += 1;
         else if (enemyWins > playerWins)
@@ -129,6 +235,14 @@ public class CombatManager : MonoBehaviour
             else
                 GameManager.Instance.TriggerOvertime();
         }
+        
+        // Short verdict band so every round has a clear result moment.
+        if (GameManager.Instance.playerScore > playerScoreBefore)
+            StageBanner.Show("ROUND WON", $"YOU {GameManager.Instance.playerScore}  :  {GameManager.Instance.enemyScore} ALIEN", GameStyle.Accent, 0.9f);
+        else if (GameManager.Instance.enemyScore > enemyScoreBefore)
+            StageBanner.Show("ROUND LOST", $"YOU {GameManager.Instance.playerScore}  :  {GameManager.Instance.enemyScore} ALIEN", GameStyle.Danger, 0.9f);
+        else
+            StageBanner.Show("DRAW", "REPLAYING THE ROUND", GameStyle.TextLight, 0.9f);
     }
 
     Transform GetCardVisual(BoardCell cell)
@@ -172,120 +286,159 @@ public class CombatManager : MonoBehaviour
         return BoardManager.Instance.GetCell(oppositeRow, cell.column);
     }
 
+    // One continuous motion: rise and pull back, dash into each other mid-air, then glide home.
+    // The idle float scripts are paused so they don't fight the animation frame by frame.
     IEnumerator ClashAnimation(Transform card1, Transform card2)
     {
+        SetIdleFloat(card1, false);
+        SetIdleFloat(card2, false);
+
         Vector3 card1Start = card1.position;
         Vector3 card2Start = card2.position;
         Quaternion card1StartRot = card1.rotation;
         Quaternion card2StartRot = card2.rotation;
+        Vector3 card1Scale = card1.localScale;
+        Vector3 card2Scale = card2.localScale;
         Quaternion flatRotation = Quaternion.Euler(90, 0, 0);
-        
-        Vector3 difference = card2Start - card1Start;
-        Vector3 direction = difference.normalized;
-        float distance = difference.magnitude;
-        
-        float rotateDuration = 0.2f;
-        float elapsed = 0f;
-        
-        while (elapsed < rotateDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = elapsed / rotateDuration;
-            
-            if (card1 != null) card1.rotation = Quaternion.Slerp(card1StartRot, flatRotation, t);
-            if (card2 != null) card2.rotation = Quaternion.Slerp(card2StartRot, flatRotation, t);
-            yield return null;
-        }
-        
-        float windUpDuration = 0.3f;
-        float windUpDistance = 0.5f;
-        elapsed = 0f;
-        
-        Vector3 card1Back = card1Start - direction * windUpDistance;
-        Vector3 card2Back = card2Start + direction * windUpDistance;
-        
-        while (elapsed < windUpDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = elapsed / windUpDuration;
-            float ease = t * (2 - t);
-            
-            if (card1 != null) card1.position = Vector3.Lerp(card1Start, card1Back, ease);
-            if (card2 != null) card2.position = Vector3.Lerp(card2Start, card2Back, ease);
-            yield return null;
-        }
 
-        float strikeDuration = 0.15f;
-        elapsed = 0f;
-        
-        float strikeDist = (distance / 2f) + 0.2f; 
-        Vector3 card1Hit = card1Start + direction * strikeDist;
-        Vector3 card2Hit = card2Start - direction * strikeDist;
-        
-        while (elapsed < strikeDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = elapsed / strikeDuration;
-            float ease = t == 0 ? 0 : Mathf.Pow(2, 10 * (t - 1));
-            
-            if (card1 != null) card1.position = Vector3.Lerp(card1Back, card1Hit, ease);
-            if (card2 != null) card2.position = Vector3.Lerp(card2Back, card2Hit, ease);
-            yield return null;
-        }
+        Vector3 direction = (card2Start - card1Start).normalized;
+        float distance = Vector3.Distance(card1Start, card2Start);
+        float lift = 0.45f;
 
-        StartCoroutine(ShakeCamera(0.2f, 0.1f));
-        yield return new WaitForSeconds(0.1f);
+        Vector3 card1Back = card1Start - direction * 0.45f + Vector3.up * lift;
+        Vector3 card2Back = card2Start + direction * 0.45f + Vector3.up * lift;
+        float strikeDist = distance / 2f + 0.15f;
+        Vector3 card1Hit = card1Start + direction * strikeDist + Vector3.up * lift;
+        Vector3 card2Hit = card2Start - direction * strikeDist + Vector3.up * lift;
 
-        float recoilDuration = 0.25f;
-        elapsed = 0f;
+        GameManager.Instance?.PlaySFX(ProceduralSfx.Whoosh);
         
-        while (elapsed < recoilDuration)
+        // Wind-up: ease out, so the cards decelerate into the top of the arc.
+        yield return Animate(0.38f, t =>
         {
-            elapsed += Time.deltaTime;
-            float t = elapsed / recoilDuration;
-            float c1 = 1.70158f;
-            float c3 = c1 + 1;
-            float ease = 1 + c3 * Mathf.Pow(t - 1, 3) + c1 * Mathf.Pow(t - 1, 2);
-            
-            if (card1 != null) card1.position = Vector3.Lerp(card1Hit, card1Start, ease);
-            if (card2 != null) card2.position = Vector3.Lerp(card2Hit, card2Start, ease);
+            float e = 1f - Mathf.Pow(1f - t, 3f);
+            Pose(card1, Vector3.Lerp(card1Start, card1Back, e), Quaternion.Slerp(card1StartRot, flatRotation, e), card1Scale * (1f + 0.18f * e));
+            Pose(card2, Vector3.Lerp(card2Start, card2Back, e), Quaternion.Slerp(card2StartRot, flatRotation, e), card2Scale * (1f + 0.18f * e));
+        });
+
+        // Strike: ease in, so they accelerate into the hit.
+        yield return Animate(0.13f, t =>
+        {
+            float e = t * t;
+            Pose(card1, Vector3.Lerp(card1Back, card1Hit, e), flatRotation, card1Scale * 1.18f);
+            Pose(card2, Vector3.Lerp(card2Back, card2Hit, e), flatRotation, card2Scale * 1.18f);
+        });
+
+        // Use where the cards actually are at the moment of contact, pulled toward the camera
+        // so the burst draws in front of the overlapping card faces instead of behind them.
+        Vector3 contact = (card1.position + card2.position) * 0.5f;
+        if (Camera.main != null)
+            contact += (Camera.main.transform.position - contact).normalized * 0.35f;
+        SpawnImpact(contact);
+        GameManager.Instance?.PlaySFX(ProceduralSfx.Impact);
+        StartCoroutine(ShakeCamera(0.3f, 0.12f));
+
+        // Recoil: glide back down and turn upright in the same move.
+        yield return Animate(0.45f, t =>
+        {
+            float e = 1f - Mathf.Pow(1f - t, 3f);
+            Pose(card1, Vector3.Lerp(card1Hit, card1Start, e), Quaternion.Slerp(flatRotation, card1StartRot, e), Vector3.Lerp(card1Scale * 1.18f, card1Scale, e));
+            Pose(card2, Vector3.Lerp(card2Hit, card2Start, e), Quaternion.Slerp(flatRotation, card2StartRot, e), Vector3.Lerp(card2Scale * 1.18f, card2Scale, e));
+        });
+
+        SetIdleFloat(card1, true);
+        SetIdleFloat(card2, true);
+    }
+
+    // A single attacker leaps at a still target; the target is knocked back on contact and settles again.
+    IEnumerator LungeAnimation(Transform attacker, Transform target, System.Action onHit)
+    {
+        SetIdleFloat(attacker, false);
+        SetIdleFloat(target, false);
+
+        Vector3 attackerStart = attacker.position;
+        Vector3 targetStart = target.position;
+        Quaternion attackerRot = attacker.rotation;
+        Quaternion targetRot = target.rotation;
+        Vector3 attackerScale = attacker.localScale;
+        Quaternion flatRotation = Quaternion.Euler(90, 0, 0);
+
+        Vector3 direction = (targetStart - attackerStart).normalized;
+        float lift = 0.45f;
+        Vector3 attackerBack = attackerStart - direction * 0.5f + Vector3.up * lift;
+        Vector3 attackerHit = targetStart - direction * 0.35f + Vector3.up * lift * 0.5f;
+
+        GameManager.Instance?.PlaySFX(ProceduralSfx.Whoosh);
+
+        yield return Animate(0.32f, t =>
+        {
+            float e = 1f - Mathf.Pow(1f - t, 3f);
+            Pose(attacker, Vector3.Lerp(attackerStart, attackerBack, e), Quaternion.Slerp(attackerRot, flatRotation, e), attackerScale * (1f + 0.2f * e));
+        });
+
+        yield return Animate(0.11f, t =>
+        {
+            Pose(attacker, Vector3.Lerp(attackerBack, attackerHit, t * t), flatRotation, attackerScale * 1.2f);
+        });
+
+        Vector3 contact = (attacker.position + target.position) * 0.5f;
+        if (Camera.main != null)
+            contact += (Camera.main.transform.position - contact).normalized * 0.35f;
+        SpawnImpact(contact);
+        GameManager.Instance?.PlaySFX(ProceduralSfx.Impact);
+        StartCoroutine(ShakeCamera(0.3f, 0.12f));
+        onHit?.Invoke();
+
+        // Target gets shoved away and tipped back, then springs home while the attacker glides back.
+        Vector3 knockOffset = direction * 0.45f + Vector3.up * 0.12f;
+        Vector3 tiltAxis = Vector3.Cross(Vector3.up, direction);
+        Vector3 attackerHitPos = attacker.position;
+        yield return Animate(0.45f, t =>
+        {
+            float e = 1f - Mathf.Pow(1f - t, 3f);
+            Pose(attacker, Vector3.Lerp(attackerHitPos, attackerStart, e), Quaternion.Slerp(flatRotation, attackerRot, e), Vector3.Lerp(attackerScale * 1.2f, attackerScale, e));
+
+            float bump = Mathf.Sin(Mathf.Clamp01(t * 1.15f) * Mathf.PI);
+            if (target != null)
+            {
+                target.SetPositionAndRotation(targetStart + knockOffset * bump,
+                    Quaternion.AngleAxis(25f * bump, tiltAxis) * targetRot);
+            }
+        });
+
+        if (target != null) target.SetPositionAndRotation(targetStart, targetRot);
+        SetIdleFloat(attacker, true);
+        SetIdleFloat(target, true);
+    }
+
+    IEnumerator Animate(float duration, System.Action<float> step)
+    {
+        for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
+        {
+            step(elapsed / duration);
             yield return null;
         }
-        
-        if (card1 != null) card1.position = card1Start;
-        if (card2 != null) card2.position = card2Start;
-        
-        elapsed = 0f;
-        while (elapsed < rotateDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = elapsed / rotateDuration;
-            
-            if (card1 != null) card1.rotation = Quaternion.Slerp(flatRotation, card1StartRot, t);
-            if (card2 != null) card2.rotation = Quaternion.Slerp(flatRotation, card2StartRot, t);
-            yield return null;
-        }
-        
-        if (card1 != null) card1.rotation = card1StartRot;
-        if (card2 != null) card2.rotation = card2StartRot;
+        step(1f);
+    }
+
+    static void Pose(Transform card, Vector3 position, Quaternion rotation, Vector3 scale)
+    {
+        if (card == null) return;
+        card.SetPositionAndRotation(position, rotation);
+        card.localScale = scale;
+    }
+
+    static void SetIdleFloat(Transform card, bool enabled)
+    {
+        if (card == null) return;
+        var floater = card.GetComponent<FloatingObject>();
+        if (floater != null) floater.enabled = enabled;
     }
 
     IEnumerator ShakeCamera(float duration, float magnitude)
     {
-        Transform camTrans = Camera.main.transform;
-        Vector3 originalPos = camTrans.position;
-        float elapsed = 0.0f;
-
-        while (elapsed < duration)
-        {
-            float x = Random.Range(-1f, 1f) * magnitude;
-            float y = Random.Range(-1f, 1f) * magnitude;
-            camTrans.position = originalPos + new Vector3(x, y, 0);
-            elapsed += Time.deltaTime;
-            yield return null;
-        }
-
-        camTrans.position = originalPos;
+        CameraRig.Instance?.Shake(duration, magnitude);
+        yield break;
     }
 
     IEnumerator ShakeAnimation(Transform card)
@@ -326,6 +479,9 @@ public class CombatManager : MonoBehaviour
                 child.gameObject.SetActive(false);
         }
         
+        SpawnShatterBurst(card.position);
+        SetIdleFloat(card, false);
+
         SpriteRenderer spriteRenderer = card.GetComponentInChildren<SpriteRenderer>();
         Color originalColor = spriteRenderer != null ? spriteRenderer.color : Color.white;
         

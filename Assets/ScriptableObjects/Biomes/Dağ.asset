@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 119c111d77f0bb647a3272254a33ff2b, type: 3}
   m_Name: "Da\u011F"
   m_EditorClassIdentifier: Assembly-CSharp::BiomeCard
-  cardName: "Da\u011F"
+  cardName: ORE
   cardArt: {fileID: 21300000, guid: ea79498b503e33a40bbbb0961fd0683e, type: 3}
-  description: "Da\u011F b\xF6lgesi. +1 Sald\u0131r\u0131, +2 Savunma"
+  description: "Rocky highlands. Units here get +1 ATK, +2 DEF."
   cardType: 0
   biomeType: 2
   modelPrefab: {fileID: 3145440697679232368, guid: eefdeac1c5f21da499b3528e270cedf0, type: 3}

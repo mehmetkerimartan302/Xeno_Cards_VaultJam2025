@@ -67,8 +67,13 @@ public class CardZoomManager : MonoBehaviour
         {
             bgImage = zoomPanel.AddComponent<Image>();
         }
-        bgImage.color = new Color(0.05f, 0.05f, 0.1f, 0.85f);
-        
+        bgImage.color = new Color(GameStyle.PanelColor.r, GameStyle.PanelColor.g, GameStyle.PanelColor.b, 0.97f);
+        GameStyle.StylePanel(zoomPanel, 3f);
+
+        GameStyle.ApplyFontToChildren(zoomPanel);
+        if (nameText != null) nameText.color = GameStyle.Accent;
+        if (descriptionText != null) descriptionText.color = GameStyle.TextLight;
+
         if (nameText != null)
         {
             RectTransform rt = nameText.GetComponent<RectTransform>();
@@ -136,86 +141,19 @@ public class CardZoomManager : MonoBehaviour
         if (nameText != null)
         {
             if (data is CharacterCard charCard)
-            {
-                string className = charCard.characterClass switch
-                {
-                    CharacterClass.Barbarian => "TANK",
-                    CharacterClass.Archer => "ARCHER",
-                    CharacterClass.Assassin => "ASSASSIN",
-                    _ => charCard.characterClass.ToString().ToUpper()
-                };
-                nameText.text = className;
-            }
+                nameText.text = $"{data.cardName} - {GameStyle.ClassName(charCard.characterClass)}";
             else if (data is BiomeCard biomeCard)
-            {
-                string biomeName = biomeCard.biomeType switch
-                {
-                    BiomeType.Mountain => "ORE BIOME",
-                    BiomeType.Forest => "GREEN BIOME",
-                    BiomeType.Swamp => "DULL BIOME",
-                    BiomeType.Desert => "VISCID BIOME",
-                    _ => biomeCard.biomeType.ToString().ToUpper() + " BIOME"
-                };
-                nameText.text = biomeName;
-            }
+                nameText.text = GameStyle.BiomeName(biomeCard.biomeType).ToUpper();
             else if (data is SpellCard)
-            {
-                nameText.text = "SPELL";
-            }
+                nameText.text = $"{data.cardName} - SPELL";
             else
-            {
                 nameText.text = data.cardType.ToString().ToUpper();
-            }
         }
 
         if (descriptionText != null)
         {
-            if (data is CharacterCard charCard)
-            {
-                string biomeName = charCard.preferredBiome switch
-                {
-                    BiomeType.Mountain => "Ore Biome",
-                    BiomeType.Forest => "Green Biome",
-                    BiomeType.Swamp => "Dull Biome",
-                    BiomeType.Desert => "Viscid Biome",
-                    _ => charCard.preferredBiome.ToString() + " Biome"
-                };
-                
-                string desc = charCard.characterClass switch
-                {
-                    CharacterClass.Archer => "Ranged attacker. Gets +3 ATK bonus in " + biomeName + ".",
-                    CharacterClass.Barbarian => "Heavy tank. Gets +3 HP bonus in " + biomeName + ".",
-                    CharacterClass.Assassin => "Critical hit master. 50% chance for double damage in " + biomeName + ".",
-                    _ => "Character unit."
-                };
-                descriptionText.text = desc;
-            }
-            else if (data is BiomeCard biomeCard)
-            {
-                string desc = biomeCard.biomeType switch
-                {
-                    BiomeType.Forest => "Lush green terrain. Archers gain attack bonus here.",
-                    BiomeType.Mountain => "Rocky highlands. Barbarians gain health bonus here.",
-                    BiomeType.Swamp => "Dull, murky wetlands. Assassins can critical hit here.",
-                    BiomeType.Desert => "Viscid, harsh desert.",
-                    _ => "Terrain type."
-                };
-                descriptionText.text = $"{desc}\nAll units here: +{biomeCard.attackBonus} ATK, +{biomeCard.defenseBonus} DEF.";
-            }
-            else if (data is SpellCard spellCard)
-            {
-                descriptionText.text = spellCard.spellType switch
-                {
-                    SpellType.Damage => $"Deals {spellCard.power} damage to a target enemy.",
-                    SpellType.Heal => $"Heals a target ally for {spellCard.power} HP.",
-                    SpellType.Buff => $"Gives a target ally +{spellCard.power} ATK.",
-                    SpellType.SoulSiphon => $"Steals {spellCard.power} ATK from the opposing enemy.",
-                    _ => "Cast to deal damage or buff allies."
-                };
-            }
-            else
-            {
-            }
+            // Card assets carry the rules text, so the zoom panel shows exactly what the card says.
+            descriptionText.text = GameStyle.BoldPlus(data.description);
         }
 
         if (cardImage != null)
@@ -236,7 +174,7 @@ public class CardZoomManager : MonoBehaviour
         {
             if (data is CharacterCard charCard)
             {
-                statsText.text = $"HP: {charCard.maxHealth}  |  ATK: {charCard.attack}";
+                statsText.text = $"HP: {charCard.maxHealth}  |  ATK: {charCard.attack}  |  DEF: {charCard.defense}";
             }
             else if (data is BiomeCard)
             {

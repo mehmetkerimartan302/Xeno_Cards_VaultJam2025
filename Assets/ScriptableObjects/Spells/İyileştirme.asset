@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 05e1d208c3cba274f94a317a9eaa47d1, type: 3}
   m_Name: "\u0130yile\u015Ftirme"
   m_EditorClassIdentifier: Assembly-CSharp::SpellCard
-  cardName: "\u0130yile\u015Ftirme"
+  cardName: EFSU
   cardArt: {fileID: 21300000, guid: 97c7af990f560434c99c8af74140d597, type: 3}
-  description: "Hedef karakteri 4 can iyile\u015Ftirir."
+  description: "Heals a target ally for 4 HP."
   cardType: 2
   spellType: 1
   power: 4

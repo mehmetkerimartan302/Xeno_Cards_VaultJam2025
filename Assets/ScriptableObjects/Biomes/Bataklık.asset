@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 119c111d77f0bb647a3272254a33ff2b, type: 3}
   m_Name: "Batakl\u0131k"
   m_EditorClassIdentifier: Assembly-CSharp::BiomeCard
-  cardName: "Batakl\u0131k"
+  cardName: DULL
   cardArt: {fileID: 21300000, guid: 937cf35544d57eb4ca89760b2cd882b8, type: 3}
-  description: "Batakl\u0131k b\xF6lgesi. +2 Sald\u0131r\u0131, +0 Savunma"
+  description: "Dull, murky wetlands. Units here get +2 ATK."
   cardType: 0
   biomeType: 3
   modelPrefab: {fileID: 6588295094258509443, guid: 19ca0fc75973c9641bb007c1138fc0ae, type: 3}

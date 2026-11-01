@@ -12,12 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a15f9c3b593fae547910c9302384b69b, type: 3}
   m_Name: "Suikast\xE7i"
   m_EditorClassIdentifier: Assembly-CSharp::CharacterCard
-  cardName: "Suikast\xE7i"
+  cardName: ASI
   cardArt: {fileID: 21300000, guid: 84f50fc6ea64c174fb8dde081ba2de71, type: 3}
-  description: "Kritik vuru\u015F ustas\u0131. Batakl\u0131k'ta bonus al\u0131r."
+  description: "Critical hit master. 50% chance to deal double damage in Dull Biome. Weak in Ore Biome: -2 ATK."
   cardType: 1
   characterClass: 2
   maxHealth: 6
   attack: 6
   defense: 0
   preferredBiome: 3
+  hasWeakBiome: 1
+  weakBiome: 2
+  weakBiomePenalty: 2

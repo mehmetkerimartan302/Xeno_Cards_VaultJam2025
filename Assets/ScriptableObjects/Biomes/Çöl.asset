@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 119c111d77f0bb647a3272254a33ff2b, type: 3}
   m_Name: "\xC7\xF6l"
   m_EditorClassIdentifier: Assembly-CSharp::BiomeCard
-  cardName: "\xC7\xF6l"
+  cardName: VISCID
   cardArt: {fileID: 21300000, guid: 0a443e2e0a3f1a44285247dc170b7604, type: 3}
-  description: "\xC7\xF6l b\xF6lgesi. +1 Sald\u0131r\u0131, +0 Savunma"
+  description: "Viscid, harsh desert. Units here get +1 ATK."
   cardType: 0
   biomeType: 1
   modelPrefab: {fileID: 4722498599579206237, guid: 4ab152f177f928f41861c8189a568468, type: 3}

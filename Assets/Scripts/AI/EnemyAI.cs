@@ -259,10 +259,11 @@ public class EnemyAI : MonoBehaviour
                 break;
                 
             case SpellType.SoulSiphon:
-                CombatManager.Instance?.DealSpellDamage(target, spell.power);
-                var healTarget = FindWeakestEnemyCharacter();
-                if (healTarget != null)
-                    healTarget.currentHealth += spell.power;
+                // Mirror of the player's version: drain ATK from the target, give it to the alien across from it.
+                target.spellBonusDamage -= spell.power;
+                BoardCell thief = BoardManager.Instance.GetCell(1, target.column);
+                if (thief != null && thief.HasCharacter())
+                    thief.spellBonusDamage += spell.power;
                 break;
         }
     }

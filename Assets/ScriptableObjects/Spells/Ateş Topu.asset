@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 05e1d208c3cba274f94a317a9eaa47d1, type: 3}
   m_Name: "Ate\u015F Topu"
   m_EditorClassIdentifier: Assembly-CSharp::SpellCard
-  cardName: "Ate\u015F Topu"
+  cardName: ZIRV
   cardArt: {fileID: 21300000, guid: a6f4fa304425672428b391cf48ddd6be, type: 3}
-  description: "Hedef d\xFC\u015Fmana 5 hasar verir."
+  description: "Deals 5 damage to a target enemy."
   cardType: 2
   spellType: 0
   power: 5

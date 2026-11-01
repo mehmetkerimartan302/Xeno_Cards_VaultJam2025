@@ -11,8 +11,8 @@ public class SimpleHandUI : MonoBehaviour
     
     [Header("Layout")]
     public Transform cardContainer;
-    public float cardWidth = 165f;
-    public float cardHeight = 240f;
+    public float cardWidth = 180f;
+    public float cardHeight = 262f;
     public float spacing = 25f;
     
     private List<DraggableCard> currentCards = new List<DraggableCard>();
@@ -160,45 +160,54 @@ public class SimpleHandUI : MonoBehaviour
     GameObject CreateSimpleCard()
     {
         GameObject card = new GameObject("Card");
-        
+
         Image img = card.AddComponent<Image>();
         img.color = Color.white;
+
+        Outline frame = card.AddComponent<Outline>();
+        frame.effectDistance = new Vector2(3, -3);
         
-        GameObject statsContainer = new GameObject("StatsContainer");
-        statsContainer.transform.SetParent(card.transform, false);
-        RectTransform containerRt = statsContainer.AddComponent<RectTransform>();
-        containerRt.anchorMin = new Vector2(0.5f, 1f);
-        containerRt.anchorMax = new Vector2(0.5f, 1f);
-        containerRt.pivot = new Vector2(0.5f, 0f);
-        containerRt.sizeDelta = new Vector2(250, 40);
-        containerRt.anchoredPosition = new Vector2(0, 10);
-        
-        UnityEngine.UI.HorizontalLayoutGroup layout = statsContainer.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-        layout.childAlignment = TextAnchor.MiddleCenter;
-        layout.childControlWidth = true;
-        layout.childControlHeight = true;
-        layout.childForceExpandWidth = false;
-        layout.spacing = 8;
-        
-        GameObject atkObj = new GameObject("AtkText");
-        atkObj.transform.SetParent(statsContainer.transform, false);
-        TMPro.TextMeshProUGUI atkText = atkObj.AddComponent<TMPro.TextMeshProUGUI>();
-        atkText.font = TMPro.TMP_Settings.defaultFontAsset;
-        atkText.fontSize = 24;
-        atkText.fontStyle = TMPro.FontStyles.Bold;
-        atkText.color = Color.red; 
-        atkText.alignment = TMPro.TextAlignmentOptions.Center;
-        
-        GameObject hpObj = new GameObject("HpText");
-        hpObj.transform.SetParent(statsContainer.transform, false);
-        TMPro.TextMeshProUGUI hpText = hpObj.AddComponent<TMPro.TextMeshProUGUI>();
-        hpText.font = TMPro.TMP_Settings.defaultFontAsset;
-        hpText.fontSize = 24;
-        hpText.fontStyle = TMPro.FontStyles.Bold;
-        hpText.color = Color.green;
-        hpText.alignment = TMPro.TextAlignmentOptions.Center;
-        
+        // A darker copy offset downward reads as the card's edge, so hand cards look like thick tiles.
+        Shadow edge = card.AddComponent<Shadow>();
+        edge.effectDistance = new Vector2(0, -9);
+
+        // One stat strip across the empty bottom of the card art, instead of badges over the illustration.
+        GameObject bar = new GameObject("StatBar");
+        bar.transform.SetParent(card.transform, false);
+        RectTransform barRt = bar.AddComponent<RectTransform>();
+        barRt.anchorMin = new Vector2(0, 0);
+        barRt.anchorMax = new Vector2(1, 0);
+        barRt.pivot = new Vector2(0.5f, 0);
+        barRt.sizeDelta = new Vector2(-16, 40);
+        barRt.anchoredPosition = new Vector2(0, 10);
+
+        Image barBg = bar.AddComponent<Image>();
+        barBg.color = new Color(0.03f, 0.05f, 0.08f, 0.96f);
+        barBg.raycastTarget = false;
+        GameStyle.StylePanel(bar, 2f);
+
+        CreateBarText(bar.transform, "AtkText", TMPro.TextAlignmentOptions.Left, GameStyle.AttackColor);
+        CreateBarText(bar.transform, "HpText", TMPro.TextAlignmentOptions.Right, GameStyle.HealthColor);
+
         return card;
+    }
+
+    void CreateBarText(Transform bar, string textName, TMPro.TextAlignmentOptions alignment, Color color)
+    {
+        GameObject textObj = new GameObject(textName);
+        textObj.transform.SetParent(bar, false);
+        RectTransform textRt = textObj.AddComponent<RectTransform>();
+        textRt.anchorMin = Vector2.zero;
+        textRt.anchorMax = Vector2.one;
+        textRt.sizeDelta = new Vector2(-16, 0);
+
+        TMPro.TextMeshProUGUI text = textObj.AddComponent<TMPro.TextMeshProUGUI>();
+        text.font = GameStyle.UIFont;
+        text.fontSize = 26;
+        text.color = color;
+        text.alignment = alignment;
+        text.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+        text.raycastTarget = false;
     }
 
     void ClearHand()

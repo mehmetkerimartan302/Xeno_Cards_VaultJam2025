@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 119c111d77f0bb647a3272254a33ff2b, type: 3}
   m_Name: Orman
   m_EditorClassIdentifier: Assembly-CSharp::BiomeCard
-  cardName: Orman
+  cardName: GREEN
   cardArt: {fileID: 21300000, guid: 66a663cec7db50745a04cf7b14f8b326, type: 3}
-  description: "Orman b\xF6lgesi. +2 Sald\u0131r\u0131, +1 Savunma"
+  description: "Lush green terrain. Units here get +2 ATK, +1 DEF."
   cardType: 0
   biomeType: 0
   modelPrefab: {fileID: 2864189517723997989, guid: b371a3ad04b91434ea1565617971b98d, type: 3}

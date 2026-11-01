@@ -60,8 +60,9 @@ public class BoardManager : MonoBehaviour
                 
                 visualObj.name = "Visual";
                 visualObj.transform.localPosition = Vector3.zero;
-                visualObj.transform.localRotation = Quaternion.identity;
-                visualObj.transform.localScale = new Vector3(cellWidth, 0.1f, cellLength);
+                // Biome models are tilted by globalBiomeRotation to sit in the board's slots; the panel must match.
+                visualObj.transform.localRotation = Quaternion.Euler(globalBiomeRotation);
+                visualObj.transform.localScale = new Vector3(cellWidth, 0.02f, cellLength);
 
                 BoardCell cell = cellObj.GetComponent<BoardCell>();
                 if (cell == null)
@@ -77,8 +78,9 @@ public class BoardManager : MonoBehaviour
                 Renderer rend = visualObj.GetComponent<Renderer>();
                 if (rend != null)
                 {
-                    rend.material.color = cell.isPlayerSide ? 
-                        new Color(0.3f, 0.5f, 0.3f) : new Color(0.5f, 0.3f, 0.3f);
+                    Color baseColor = cell.isPlayerSide ? GameStyle.PlayerCellColor : GameStyle.EnemyCellColor;
+                    rend.material = GameStyle.CreateFlatMaterial(baseColor);
+                    cell.SetBaseColor(baseColor);
                 }
                 
                 cells[row, col] = cell;
@@ -122,7 +124,10 @@ public class BoardManager : MonoBehaviour
                     }
 
                     if (visual != null)
-                        visual.localScale = new Vector3(cellWidth, 0.1f, cellLength);
+                    {
+                        visual.localScale = new Vector3(cellWidth, 0.02f, cellLength);
+                        visual.localRotation = Quaternion.Euler(globalBiomeRotation);
+                    }
                 }
             }
         }
@@ -148,7 +153,16 @@ public class BoardManager : MonoBehaviour
     public void HighlightPlayerCells(bool highlight)
     {
         foreach (var cell in GetPlayerCells())
-            cell.SetHighlight(highlight);
+            cell.SetTargetHint(highlight && !cell.HasBiome());
+    }
+
+    public void SetTargetHints(System.Func<BoardCell, bool> isTarget)
+    {
+        for (int row = 0; row < 2; row++)
+        {
+            for (int col = 0; col < 3; col++)
+                cells[row, col].SetTargetHint(isTarget != null && isTarget(cells[row, col]));
+        }
     }
 
     public void ClearHighlights()
@@ -156,7 +170,10 @@ public class BoardManager : MonoBehaviour
         for (int row = 0; row < 2; row++)
         {
             for (int col = 0; col < 3; col++)
+            {
                 cells[row, col].SetHighlight(false);
+                cells[row, col].SetTargetHint(false);
+            }
         }
     }
 }
