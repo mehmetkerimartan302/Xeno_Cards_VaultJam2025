@@ -211,6 +211,10 @@ public class AutoUISetup : MonoBehaviour
         Button quitBtn = quitBtnObj.GetComponent<Button>();
         quitBtn.onClick.AddListener(() => IntroManager.Instance.QuitGame());
         
+        // A browser tab can't be closed by the game, so there is nothing for Quit to do on the web.
+        if (Application.platform == RuntimePlatform.WebGLPlayer)
+            quitBtnObj.SetActive(false);
+        
         GameObject settingsPanel = new GameObject("SettingsPanel");
         settingsPanel.transform.SetParent(canvas.transform, false);
         intro.settingsPanel = settingsPanel;
