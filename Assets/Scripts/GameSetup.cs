@@ -7,6 +7,9 @@ public class GameSetup : MonoBehaviour
     
     void Awake()
     {
+        if (Application.platform == RuntimePlatform.WebGLPlayer)
+            ApplyWebPerformanceSettings();
+
         if (autoSetup)
             SetupGame();
     }
@@ -69,6 +72,24 @@ public class GameSetup : MonoBehaviour
         }
         
         SetupCamera();
+    }
+
+    // Browsers run on a single thread with WebGL, so drop the costly extras the desktop build can afford:
+    // MSAA, shadows and HDR. The page caps the canvas pixel ratio separately (see the WebGL build script).
+    static void ApplyWebPerformanceSettings()
+    {
+        var urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+        if (urp != null)
+        {
+            urp.msaaSampleCount = 1;
+            urp.shadowDistance = 0f;
+            urp.supportsHDR = false;
+        }
+        QualitySettings.shadows = ShadowQuality.Disable;
+        Application.targetFrameRate = 60;
+        
+        foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+            light.shadows = LightShadows.None;
     }
 
     void SetupCamera()

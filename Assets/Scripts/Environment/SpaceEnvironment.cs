@@ -207,25 +207,35 @@ public class SpaceEnvironment : MonoBehaviour
         }
     }
 
+    // All stars live in one particle system: a single draw call instead of one sphere and material per star.
     void CreateStarField()
     {
         starsParent = new GameObject("Stars");
         starsParent.transform.SetParent(transform);
-        
+
+        ParticleSystem system = starsParent.AddComponent<ParticleSystem>();
+        system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        var main = system.main;
+        main.loop = false;
+        main.playOnAwake = false;
+        main.maxParticles = starCount;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.startLifetime = Mathf.Infinity;
+
+        var emission = system.emission;
+        emission.enabled = false;
+
+        var renderer = starsParent.GetComponent<ParticleSystemRenderer>();
+        renderer.material = GameStyle.CreateParticleMaterial(GameStyle.SoftDotTexture);
+
+        var stars = new ParticleSystem.Particle[starCount];
         for (int i = 0; i < starCount; i++)
         {
-            GameObject star = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            star.name = "Star";
-            star.transform.SetParent(starsParent.transform);
-            
-            Destroy(star.GetComponent<Collider>());
-            
             float x = Random.Range(-120f, 120f);
             float y = Random.Range(-50f, 80f);
             float z = Random.Range(40f, 200f);
-            
-            star.transform.position = new Vector3(x, y, z);
-            
+
             float sizeRandom = Random.value;
             float size;
             if (sizeRandom < 0.7f)
@@ -234,15 +244,10 @@ public class SpaceEnvironment : MonoBehaviour
                 size = Random.Range(0.08f, 0.15f);
             else
                 size = Random.Range(0.15f, 0.25f);
-            
-            star.transform.localScale = Vector3.one * size;
-            
-            Renderer rend = star.GetComponent<Renderer>();
-            Material mat = new Material(Shader.Find("Unlit/Color"));
-            
+
             float colorVariation = Random.value;
             Color starColor;
-            
+
             if (colorVariation < 0.6f)
                 starColor = Color.white;
             else if (colorVariation < 0.75f)
@@ -251,9 +256,15 @@ public class SpaceEnvironment : MonoBehaviour
                 starColor = new Color(0.85f, 0.9f, 1f);
             else
                 starColor = new Color(1f, 0.85f, 0.85f);
-            
-            mat.color = starColor;
-            rend.material = mat;
+
+            stars[i].position = new Vector3(x, y, z);
+            // The soft dot fades toward its edge, so it is drawn larger than the old solid sphere.
+            stars[i].startSize = size * 2.2f;
+            stars[i].startColor = starColor;
+            stars[i].startLifetime = float.MaxValue;
+            stars[i].remainingLifetime = float.MaxValue;
         }
+        system.SetParticles(stars, starCount);
+        system.Pause();
     }
 }
