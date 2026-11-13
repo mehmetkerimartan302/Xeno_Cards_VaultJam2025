@@ -90,6 +90,8 @@ public class GameSetup : MonoBehaviour
         
         foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
             light.shadows = LightShadows.None;
+        
+        new GameObject("WebQualityGovernor").AddComponent<WebQualityGovernor>();
     }
 
     void SetupCamera()
