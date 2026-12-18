@@ -1,0 +1,66 @@
+<h2>One hand. Ten minutes. Save the Earth.</h2>
+
+<p>An alien warship has locked its laser onto our planet, and the only way to stop it is to beat its commander at a game of cards. Every round you build a tiny battlefield of three lanes, send your units in, and watch them clash head-on. Win enough rounds before the countdown hits zero, or watch the Earth burn through the cockpit window.</p>
+
+<p><em>Xeno Cards</em> is a short, strategic sci-fi card battle. The rules fit on one screen, but every round asks a new question: which unit goes on which terrain, and where to spend your only spell.</p>
+
+<h2>How a round plays</h2>
+<ol>
+<li><strong>Biomes</strong>: lay down three terrain tiles. Each one boosts the unit that stands on it.</li>
+<li><strong>Characters</strong>: put a unit on every biome. Units love their home biome and hate their weak one.</li>
+<li><strong>Spell</strong>: blast an alien, heal an ally or steal power from across the board. Or skip it.</li>
+<li><strong>Combat</strong>: facing units clash lane by lane. Win more lanes to win the round.</li>
+</ol>
+
+<h2>Features</h2>
+<ul>
+<li>Fast rounds with a ticking 10-minute laser countdown</li>
+<li>Two stages: best of 3, then best of 5 against a smarter alien</li>
+<li>Four unit classes, each with its own home and weak biome:
+<ul>
+<li><strong>GARD</strong>: a heavy tank that gains HP at home</li>
+<li><strong>ATIK</strong>: a ranged attacker that gains ATK at home</li>
+<li><strong>ASI</strong>: an assassin that can land double-damage crits</li>
+<li><strong>BOZAN</strong>: a cavalry rider with First Strike, unlocked in Stage 2</li>
+</ul>
+</li>
+<li>Three spells: <strong>ZIRV</strong> (damage), <strong>EFSU</strong> (heal) and <strong>KUUNE</strong> (steal ATK)</li>
+<li>Hand-drawn alien cards, a 3D cockpit and neon combat effects</li>
+</ul>
+
+<h2>Controls</h2>
+<ul>
+<li><strong>Left click and drag</strong>: play a card onto a glowing tile</li>
+<li><strong>Left click</strong>: read a card's details</li>
+<li><strong>Right click</strong>: take a placed card back</li>
+<li><strong>Esc</strong>: pause, settings and how to play</li>
+</ul>
+
+<h2>What's new since the jam</h2>
+<p>Xeno Cards started as our entry to <strong>Vault Jam 2025</strong>. This version is a full polish pass:</p>
+<ul>
+<li>Redesigned menus, HUD, card frames and a new color palette</li>
+<li>Cards now play exactly as their text says (biome bonuses, spells)</li>
+<li>BOZAN's First Strike and per-unit weak biomes</li>
+<li>New spell: KUUNE</li>
+<li>Camera moves, mid-air clashes, new combat sounds and a proper end of the world</li>
+<li>Stage and round announcements, plus many bug fixes</li>
+</ul>
+<p>The original jam build is still available on the <a href="https://mehmetkerimartan.itch.io/xeno-cards">jam page</a>.</p>
+
+<h2>Credits</h2>
+<p><strong>Alter Ego Interactive</strong></p>
+<ul>
+<li>Developers: Mehmet Kerim Artan, Berke Yaşar</li>
+<li>2D Artist: Duygu İrem El</li>
+<li>3D Artist: Erkan Berke Aksoy</li>
+</ul>
+
+<h3>Third-party assets</h3>
+<ul>
+<li>Alien model: <a href="https://sketchfab.com/3d-models/space-cephalopod-ae8fefbd633c429998eb3c15ffeb8d4d">Space Cephalopod</a> on Sketchfab</li>
+<li>Music: created with Suno AI</li>
+<li>Voice and narration: generated with ElevenLabs AI</li>
+<li>Sound effects: freesound.org and YouTube, including "Sci-fi Shields", Lilmati "Futuristic Inspect Sound" and Steaq "Sci-fi Shield Hit"</li>
+<li>Fonts: Anton and Oswald</li>
+</ul>
